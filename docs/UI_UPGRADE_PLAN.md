@@ -1,0 +1,180 @@
+# UI Upgrade Plan: Streamlit → locally hosted web app
+
+Status: Phase 0 done (2026-12-19), Phase 1 next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+
+## Goal
+
+Replace the two Streamlit apps with one web app you run on your own machine at
+`http://127.0.0.1:8000` with a single command:
+
+- `Adaptive-Risk-Engine-for-Money-Transactions/app.py` (SAVE: personas, attack toggles, benchmark)
+- `Cost-Sensitive-Fraud-Detection/app.py` (cost sliders, threshold sweep)
+
+The app is a FastAPI backend (in `api/`) plus a React frontend (in `dashboard/`).
+The frontend uses the same HTTP API that a bank's systems would call, so the demo
+also shows the integration story: "here is the endpoint, here is the decision it
+returns, here is why".
+
+### Why leave Streamlit
+
+- Streamlit reruns the whole script on every interaction. With cost sliders
+  over 100k+ test rows, every change recomputes everything.
+- A decision engine needs an API anyway (`api/` is an empty placeholder today).
+  Building the UI on that API means you build the integration once.
+- Things that are hard in Streamlit: a replayed transaction stream, state kept
+  in the URL so you can share a link to "this policy, these costs", custom
+  layouts, and keyboard-driven controls.
+
+## Prerequisite: the engine comes first
+
+Don't start the UI until Layers 1 and 2 of the rebuild exist as plain Python
+functions with no Streamlit imports. Otherwise the UI gets built on the old
+5-signal engine and has to be redone.
+
+- `scoring/`: features built from real PaySim fields, the trained and calibrated model, SHAP reasons
+  (the old session/preamble signals moved to `scenario/`)
+- `policy/` (new): the three-action cost policy, extended from
+  `Cost-Sensitive-Fraud-Detection/src/cost_model.py`
+- `artifacts/`: files written by one training run (`python -m scoring.build_artifacts`):
+  probabilities for the test period, metrics, PR and calibration curve points,
+  model version and date
+
+### Phase 0 outcome (2026-12-19)
+
+- **Dataset switched to the ULB credit-card data** (`data/creditcard.csv`, 48 hours,
+  492 frauds, amounts in euros). PaySim was nearly separable (PR-AUC 0.9998 even
+  without its artifact features), so every policy tied with a fixed threshold.
+  PaySim stays runnable as a comparison: `python -m scoring.build_artifacts --dataset paysim`.
+- Split: train hours 0–26, calibration 26–36, test 36–48 (115 frauds), Platt calibration.
+- Held-out results: LightGBM PR-AUC 0.79 (95% CI 0.72–0.86) vs logistic regression 0.59.
+  Cost policy €3,711 vs best fixed threshold €5,553 vs best fixed two-threshold rule €4,615.
+  The saving over the fixed rules is consistent but its 95% interval still includes zero,
+  so the UI must show the intervals, not only the point estimates.
+- Artifacts live in `artifacts/<dataset>/`; the API reads `artifacts/creditcard/` by default.
+
+## Architecture
+
+```
+dashboard/  React + Vite + TypeScript ──fetch /api/*──▶  api/  FastAPI
+   └─ built to dashboard/dist ◀──served as static files── (same process)
+                                                         │
+                                  scoring/, policy/, artifacts/ (loaded once)
+```
+
+- **One process, one port.** FastAPI serves `/api/*` and the built frontend.
+  It listens on `127.0.0.1` only, with no login, because it runs only on your machine.
+- **Dev mode.** Vite on `:5173` passes `/api` through to Uvicorn on `:8000`, so
+  both reload on save.
+- **The model loads once** at startup (FastAPI `lifespan`). Test-period scores
+  are precomputed into `artifacts/`, so the policy sliders only redo numpy math,
+  not model inference.
+- **Typed client.** Generate TypeScript types from FastAPI's OpenAPI schema
+  (`openapi-typescript`), so the backend and frontend can't drift apart.
+- **Frontend libraries:** TanStack Query for fetching and caching, React Router
+  for pages, ECharts for charts (it handles large line and scatter plots well),
+  plain CSS variables for the theme.
+
+### API endpoints
+
+| Method & path | Input | Returns |
+|---|---|---|
+| `POST /api/score` | one transaction | calibrated p(fraud), cost of each action, chosen action, top 5 SHAP reasons |
+| `POST /api/policy/evaluate` | cost settings | approve/step-up/block counts, fraud stopped, friction cost, comparison with fixed thresholds, boundary points to plot |
+| `GET /api/results` | – | held-out metrics vs baseline, PR curve, calibration points, fraud rate per period, model version |
+| `GET /api/replay?from_step=&limit=` | page | test-period transactions in step order with decisions |
+| `POST /api/scenario/run` | persona and attack toggles | simulated results, always marked `"synthetic": true` |
+| `GET /api/health` | – | model version, when artifacts were built |
+
+The cost settings are the friction fee, the share of fraud step-up catches,
+the investigation cost, the churn probability, CLV, and the liability regime
+(compliant ×0.5 or non-compliant ×1.0).
+
+## Pages
+
+Each page replaces part of an existing app.
+
+1. **Decide** (replaces SAVE's Live tab). Enter a transaction or pick a real one
+   from the test period. Shows p(fraud), three bars with the expected cost of
+   each action, the chosen action, and the top SHAP reasons (most credit-card
+   features are anonymised, V1–V28, so reasons name them as such). Pick-a-real-row
+   is the main input, since a hand-typed transaction can't supply V1–V28.
+2. **Policy** (replaces the Cost-Sensitive dashboard). The cost sliders, plus the
+   main chart: amount on the x-axis, p(fraud) on the y-axis, shaded into approve,
+   step-up and block regions that move as the sliders move. Below it: fraud
+   stopped, customers stepped up or blocked, and the same figures for the best
+   fixed threshold.
+3. **Results** (replaces the Benchmark tab). Metrics on the later held-out
+   period compared with the baseline, PR curve, calibration plot, and a table of
+   fraud rate per period (it rises from 0.08% to 1.5% across PaySim, so readers
+   need it to read precision correctly). Read-only, with the model version and date.
+4. **Replay** (replaces the session log). Plays test-period transactions in
+   order with running totals. This is the "watch it work" view for demos and
+   screen recordings.
+5. **Scenario** (replaces the attack sidebar). Personas and attack toggles run
+   on top of the policy. A banner that can't be dismissed says *Simulated data:
+   not included in any reported metric*. Session and device rules are marked
+   *needs real device data in production*.
+
+Removed: the hand-written waterfall in the Explainer tab (SHAP replaces it) and
+the "5 signals" framing.
+
+### Design notes
+
+- A dense analyst-tool layout, not a marketing page: a left nav, one main chart
+  per page, numbers in tabular figures.
+- Money shown in the dataset's own currency, read from `manifest.json` (`€` for the
+  credit-card data). Never relabel euros as pesos.
+- Action colors that are safe for color-blind readers, plus labels, so meaning
+  never depends on color alone (don't use red/green).
+- Slider changes update the charts within about 300 ms: wait 150 ms after the
+  slider stops, then make one request.
+- Page state (page, sliders) lives in the URL, so a link reproduces the view.
+
+## Phases
+
+| # | Work | Done when |
+|---|---|---|
+| 0 | Engine prerequisite: `scoring/`, `policy/`, `artifacts/` | `pytest` passes; one script rebuilds `artifacts/` |
+| 1 | API: endpoints, Pydantic schemas, startup loading | `/docs` lists every endpoint; `TestClient` tests pass; `/api/policy/evaluate` responds in under 150 ms on the full test period |
+| 2 | Frontend shell: Vite app, routing, layout, theme, generated types; Results page first, since it's read-only | Results page matches the numbers in `artifacts/` |
+| 3 | Policy page | Sliders move the boundaries; totals match `policy/` run directly from Python |
+| 4 | Decide and Replay pages | Scoring a real test row returns the same decision as the Python call |
+| 5 | Scenario page | Synthetic results never appear on the Results or Policy pages (add a test for this) |
+| 6 | Packaging: `run.ps1` (build the frontend if needed, then start Uvicorn); README section | A fresh clone runs with `pip install -r requirements.txt`, `npm ci`, `./run.ps1` |
+| 7 | Remove Streamlit: delete both `app.py` files, `.streamlit/`, and the streamlit/plotly dependencies once every page works | `grep -r streamlit` finds nothing |
+| 8 | Portfolio: screenshots and a Replay GIF; rewrite `src/content/projects/save-engine.md` | No mention of "1,000-transaction benchmark", "5 signals" or "adaptive personas" as real results |
+
+Phases 2 to 5 can be reordered, but Results goes first because it has no inputs
+and checks the whole chain from `artifacts/` to the API to the chart.
+
+## Folder layout after the upgrade
+
+```
+api/
+  main.py          FastAPI app, lifespan, static mount
+  routers/         score.py, policy.py, results.py, replay.py, scenario.py
+  schemas.py       Pydantic models (source of the TypeScript types)
+dashboard/
+  package.json, vite.config.ts
+  src/pages/       Decide, Policy, Results, Replay, Scenario
+  src/api/         generated types and fetch hooks
+  dist/            build output (gitignored)
+policy/            three-action cost policy
+artifacts/         generated by training (gitignored, rebuilt by script)
+tests/api/         endpoint tests
+run.ps1
+```
+
+## Risks and open decisions
+
+- **Node is required.** v24 is installed here. If you want to avoid a build step,
+  the fallback is FastAPI with Jinja templates, htmx and ECharts from a CDN. It's
+  simpler, but the Policy page's live boundary chart would be harder to build.
+  Recommendation: React.
+- **Python 3.14 and pyarrow.** `make_splits.py` already falls back to gzip CSV;
+  `artifacts/` should use `.npz` and JSON so it never needs pyarrow.
+- **Size of the test period.** If the split is at step 600, the test period is
+  about 104k rows and numpy recomputation is easy. A larger test period may need
+  precomputed slider grids.
+- **Two repos.** The Cost-Sensitive dashboard gets folded into SAVE. Leave a
+  README pointer in `Cost-Sensitive-Fraud-Detection` once its cost code is ported.
