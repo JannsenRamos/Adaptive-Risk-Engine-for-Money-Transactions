@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phase 0 done (2026-12-19), Phase 1 next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–1 done (2026-12-19), Phase 2 next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -51,6 +51,22 @@ functions with no Streamlit imports. Otherwise the UI gets built on the old
   The saving over the fixed rules is consistent but its 95% interval still includes zero,
   so the UI must show the intervals, not only the point estimates.
 - Artifacts live in `artifacts/<dataset>/`; the API reads `artifacts/creditcard/` by default.
+
+### Phase 1 outcome (2026-12-19)
+
+`python -m api` serves on 127.0.0.1:8000 (docs at `/docs`). Endpoints as built:
+
+| Endpoint | Measured |
+|---|---|
+| `GET /api/health`, `GET /api/meta`, `GET /api/results` | ≤ 5 ms |
+| `POST /api/policy/evaluate` (all policies, fixed rules re-tuned on cal) | 49 ms; 194 ms with `bootstrap: true` |
+| `GET /api/policy/points` (all test frauds + 3,000 genuine) | 30 ms |
+| `POST /api/score` (`row_id` or raw `transaction`) | 28 ms |
+| `GET /api/transactions` (filter by fraud/decision, sort by time/risk) | – |
+| `POST /api/replay` (time order + running totals) | 22 ms per 200 rows |
+
+`POST /api/scenario/run` is deferred to Phase 5. Tests in `tests/test_api.py` check the
+API reproduces the build's numbers exactly.
 
 ## Architecture
 
