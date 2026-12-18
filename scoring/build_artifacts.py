@@ -47,10 +47,19 @@ def log(msg: str) -> None:
     print(f"[build {time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def pr_points(y, score, n=200) -> dict:
+def pr_points(y, score, n=201) -> dict:
+    """
+    Interpolated precision (best precision at recall >= r) on an even recall
+    grid. Sampling the raw curve by index would put nearly every point in
+    the low-precision tail and draw a straight line through the rest.
+    """
     precision, recall, _ = precision_recall_curve(y, score)
-    idx = np.unique(np.linspace(0, len(recall) - 1, n).astype(int))
-    return {"recall": recall[idx].round(5).tolist(), "precision": precision[idx].round(5).tolist()}
+    order = np.argsort(recall)
+    rec, prec = recall[order], precision[order]
+    best_from_here = np.maximum.accumulate(prec[::-1])[::-1]
+    grid = np.linspace(0, 1, n)
+    idx = np.minimum(np.searchsorted(rec, grid, side="left"), len(rec) - 1)
+    return {"recall": grid.round(4).tolist(), "precision": best_from_here[idx].round(5).tolist()}
 
 
 def binary_metrics(y, flags) -> dict:

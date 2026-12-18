@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–1 done (2026-12-19), Phase 2 next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–2 done (2026-12-19), Phase 3 (Policy page) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -68,6 +68,19 @@ functions with no Streamlit imports. Otherwise the UI gets built on the old
 `POST /api/scenario/run` is deferred to Phase 5. Tests in `tests/test_api.py` check the
 API reproduces the build's numbers exactly.
 
+### Phase 2 outcome (2026-12-19)
+
+- `dashboard/`: Vite + React 19 + TypeScript 5.9. `npm run gen:api` regenerates
+  `src/api/schema.d.ts` from `api/schemas.py`; `npm run build` writes `dist/`, which
+  `python -m api` serves at http://127.0.0.1:8000.
+- Dev loop: `python -m api --reload` and, in `dashboard/`, `npm run dev`
+  (http://127.0.0.1:5173, `/api` forwarded to :8000).
+- Results page: cost per policy with bootstrap intervals (LightGBM or logistic
+  regression), PR curves, calibration by risk group, SHAP importance, time split,
+  sensitivity table, data notes. Every chart has a table view; light and dark modes
+  use the validated reference palette.
+- `/api/results` is now fully typed, so the page has no untyped data.
+
 ## Architecture
 
 ```
@@ -87,8 +100,9 @@ dashboard/  React + Vite + TypeScript ──fetch /api/*──▶  api/  FastAPI
 - **Typed client.** Generate TypeScript types from FastAPI's OpenAPI schema
   (`openapi-typescript`), so the backend and frontend can't drift apart.
 - **Frontend libraries:** TanStack Query for fetching and caching, React Router
-  for pages, ECharts for charts (it handles large line and scatter plots well),
-  plain CSS variables for the theme.
+  for pages, plain CSS variables for the theme. Charts are small hand-written SVG
+  components in `dashboard/src/charts/` (changed from ECharts in Phase 2: exact
+  mark specs, hover tooltips and a table view per chart, no extra dependency).
 
 ### API endpoints
 

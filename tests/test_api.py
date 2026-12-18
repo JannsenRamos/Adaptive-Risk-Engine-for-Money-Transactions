@@ -45,8 +45,13 @@ def test_health_and_meta(client):
 def test_results_match_artifacts(client):
     r = client.get("/api/results").json()
     metrics = json.loads((ART / "metrics.json").read_text(encoding="utf-8"))
-    assert r["metrics"]["models"]["lgbm"]["pr_auc"] == metrics["models"]["lgbm"]["pr_auc"]
-    assert "calibration" in r["curves"] and len(r["shap_global"]) > 0
+    assert r["models"]["lgbm"]["pr_auc"] == metrics["models"]["lgbm"]["pr_auc"]
+    assert r["models"]["lgbm"]["at_half"] == metrics["models"]["lgbm"]["at_0.5"]
+    assert r["currency"] == "EUR" and r["test_period"]["period"] == "test"
+    assert "lgbm" in r["calibration"] and len(r["shap_global"]) > 0
+    pol = r["policy"]["lgbm"]
+    assert pol["intervals"]["fixed_threshold"]["share_cheaper_than_cost_policy"] >= 0
+    assert len(r["sensitivity"]) == 12
 
 
 def test_evaluate_default_matches_build(client):

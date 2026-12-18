@@ -196,3 +196,82 @@ class ReplayOut(BaseModel):
     offset: int
     rows: list[TxRow]
     totals_through_page: ReplayTotals
+
+
+# ── Results page ─────────────────────────────────────────────────────────────
+
+class BinaryMetrics(BaseModel):
+    precision: float
+    recall: float
+    flagged: int
+
+
+class ModelMetrics(BaseModel):
+    pr_auc: float = Field(description="Average precision on raw scores (ranking)")
+    pr_auc_ci95: list[float]
+    brier: float
+    mean_p: float
+    at_half: BinaryMetrics = Field(description="Flag when calibrated P(fraud) >= 0.5")
+
+
+class RuleMetrics(BinaryMetrics):
+    name: str
+
+
+class Baselines(BaseModel):
+    base_rate_pr_auc: float = Field(description="PR-AUC of a random ranking = fraud rate")
+    rule: Optional[RuleMetrics] = None
+    isFlaggedFraud: Optional[BinaryMetrics] = None
+
+
+class PRCurve(BaseModel):
+    recall: list[float]
+    precision: list[float]
+
+
+class CalibrationCurve(BaseModel):
+    mean_predicted: list[float]
+    fraction_fraud: list[float]
+
+
+class ShapItem(BaseModel):
+    feature: str
+    label: str
+    mean_abs_shap: float
+
+
+class PolicyComparison(BaseModel):
+    params: CostParamsOut
+    tuned_on: str
+    evaluated_on: str
+    results: dict[str, Outcome]
+    intervals: dict[str, Interval]
+
+
+class SensitivityRow(BaseModel):
+    stepup_friction: float
+    liability: float
+    cost_policy_total: float
+    fixed_threshold_total: float
+    fixed_two_thresholds_total: float
+    cost_policy_stepped_up: int
+    extra_cost_fixed_vs_policy_ci95: list[float]
+    extra_cost_fixed2_vs_policy_ci95: list[float]
+
+
+class ResultsOut(BaseModel):
+    model_version: str
+    created_at: str
+    dataset_title: str
+    currency: str
+    currency_symbol: str
+    periods: list[Period]
+    test_period: Period
+    models: dict[str, ModelMetrics]
+    baselines: Baselines
+    pr_curves: dict[str, PRCurve]
+    calibration: dict[str, CalibrationCurve]
+    shap_global: list[ShapItem]
+    policy: dict[str, PolicyComparison] = Field(description="Keyed by model")
+    sensitivity: list[SensitivityRow]
+    notes: list[str]
