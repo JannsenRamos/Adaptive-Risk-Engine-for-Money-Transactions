@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–6 done (2026-12-19), Phase 7 (remove Streamlit) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–7 done in SAVE (2026-12-19; Cost-Sensitive `app.py` pending), Phase 8 (portfolio) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -171,6 +171,20 @@ API reproduces the build's numbers exactly.
   below it is marked as the old simulator with synthetic benchmark numbers.
 - Fixed on the way: three PaySim split tests in `tests/test_scenario_signals.py` failed
   on a fresh clone (the PaySim CSV is not in Git); they now skip when it is missing.
+
+### Phase 7 outcome (2026-12-19)
+
+- Deleted `app.py` (the Streamlit simulator) and dropped `streamlit` and `plotly` from
+  `requirements.txt` and `.streamlit/` from `.gitignore`. Nothing else imported them:
+  `git grep -i "streamlit|plotly"` now finds only this plan.
+- README rewritten for the decision engine: what it does, how to run it, the three
+  layers, the held-out results (PR-AUC 0.79 vs 0.59 baseline; €3,711 cost policy vs
+  €4,615 two thresholds vs €16,413 approve everything), project layout and data. The old
+  five-signal claims and the synthetic benchmark are gone.
+- Kept `logic/` and `simulation/` (the earlier engine): `tests/test_scenario_signals.py`
+  still tests `logic/velocity.py`; they are marked "kept for reference" in the README.
+- Cost-Sensitive-Fraud-Detection: its `app.py` and `.streamlit/` were never committed,
+  so deleting them is not reversible; left for the owner to decide.
 
 ## Architecture
 
