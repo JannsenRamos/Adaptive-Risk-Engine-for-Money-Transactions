@@ -32,3 +32,12 @@ describe("scales", () => {
     expect(logTicks(2e-5, 0.02)).toEqual([1e-5, 1e-4, 1e-3, 1e-2, 1e-1]);
   });
 });
+
+describe("clock", () => {
+  it("formats hours since the start as day and time", async () => {
+    const { clock } = await import("./format");
+    expect(clock(0)).toBe("Day 1 · 00:00");
+    expect(clock(36.0833)).toBe("Day 2 · 12:04");
+    expect(clock(47.9999)).toBe("Day 2 · 23:59");
+  });
+});

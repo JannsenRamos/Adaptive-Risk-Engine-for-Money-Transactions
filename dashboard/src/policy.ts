@@ -68,3 +68,17 @@ export function costsFromSearch(search: URLSearchParams, defaults: Costs, limits
   }
   return out;
 }
+
+/** What a decision actually cost once the label is known (row_costs in policy/costs.py). */
+export function rowCost(action: Action, fraud: boolean, a: number, c: Costs): number {
+  if (action === "approve") return fraud ? c.liability * a : 0;
+  if (action === "step_up") return fraud ? (1 - c.stepup_catch_rate) * c.liability * a : c.stepup_friction;
+  return fraud ? 0 : blockCost(c);
+}
+
+/** Decision of a fixed rule: block at or above t_block, step-up at or above t_stepup. */
+export function fixedAction(p: number, t_block: number, t_stepup?: number | null): Action {
+  if (p >= t_block) return "block";
+  if (t_stepup != null && p >= t_stepup) return "step_up";
+  return "approve";
+}

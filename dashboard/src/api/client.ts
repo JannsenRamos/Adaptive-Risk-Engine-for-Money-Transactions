@@ -12,6 +12,12 @@ export type Interval = Schemas["Interval"];
 export type CostParamsIn = Schemas["CostParamsIn"];
 export type PolicyEvaluate = Schemas["PolicyEvaluateOut"];
 export type PolicyPoints = Schemas["PolicyPoints"];
+export type ScoreOut = Schemas["ScoreOut"];
+export type TxRow = Schemas["TxRow"];
+export type TxPage = Schemas["TxPage"];
+export type ReplayOut = Schemas["ReplayOut"];
+export type TxQuery = { offset: number; limit: number; only?: "fraud" | "genuine"; sort: "time" | "risk";
+                        decision?: "approve" | "step_up" | "block" };
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -42,6 +48,16 @@ export const api = {
   results: () => request<Results>("/api/results"),
   evaluate: (body: { model: string; params: CostParamsIn; bootstrap: boolean }) =>
     request<PolicyEvaluate>("/api/policy/evaluate", { method: "POST", body: JSON.stringify(body) }),
+  score: (row_id: number, params: CostParamsIn) =>
+    request<ScoreOut>("/api/score", { method: "POST", body: JSON.stringify({ row_id, params }) }),
+  transactions: (q: TxQuery) => {
+    const u = new URLSearchParams({ offset: String(q.offset), limit: String(q.limit), sort: q.sort });
+    if (q.only) u.set("only", q.only);
+    if (q.decision) u.set("decision", q.decision);
+    return request<TxPage>(`/api/transactions?${u}`);
+  },
+  replay: (body: { model: string; params: CostParamsIn; offset: number; limit: number }) =>
+    request<ReplayOut>("/api/replay", { method: "POST", body: JSON.stringify(body) }),
   points: (model: string) => request<PolicyPoints>(`/api/policy/points?model=${encodeURIComponent(model)}`),
 };
 
@@ -65,4 +81,19 @@ export function useEvaluate(model: string, params: CostParamsIn, bootstrap: bool
 
 export function usePoints(model: string) {
   return useQuery({ queryKey: ["points", model], queryFn: () => api.points(model), staleTime: Infinity });
+}
+
+export function useScore(rowId: number | null, params: CostParamsIn) {
+  return useQuery({
+    queryKey: ["score", rowId, params],
+    queryFn: () => api.score(rowId!, params),
+    enabled: rowId !== null,
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  });
+}
+
+export function useTransactions(q: TxQuery) {
+  return useQuery({ queryKey: ["transactions", q], queryFn: () => api.transactions(q),
+                    placeholderData: keepPreviousData, staleTime: Infinity });
 }

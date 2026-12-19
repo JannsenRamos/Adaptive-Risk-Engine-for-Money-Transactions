@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–3 done (2026-12-19), Phase 4 (Decide and Replay pages) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–4 done (2026-12-19), Phase 5 (Scenario page) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -99,6 +99,28 @@ API reproduces the build's numbers exactly.
   × 302 rows (fixture from `dashboard/scripts/policy_fixture.py`);
   `test_policy_page_totals_match_python` checks the page's totals against `policy/`
   called directly, for both models and three settings.
+
+### Phase 4 outcome (2026-12-19)
+
+- Cost settings now live in a shared hook (`dashboard/src/useCosts.ts`) and carry between
+  Policy, Decide and Replay through the page address; the nav links keep them.
+- Decide (`/decide`): browse test transactions (all / fraud / genuine, by risk or time,
+  12 per page) or pick a random fraud or genuine one; opens on the first fraud the default
+  costs send to step-up. Shows P(fraud), the decision, the true label, a strip placing
+  the score against this amount's thresholds, the expected cost of each action (table view
+  writes out each formula with its numbers) and the top five SHAP reasons as diverging bars.
+- Replay (`/replay`): the 12-hour test period loads in 5,000-row chunks (about 3 s) and
+  plays on a clock at 1 min/s, 10 min/s or 1 h/s, with a scrubber and skip to end. Running
+  totals for the cost policy and the best fixed rule (approve everything on request), a
+  cost-so-far chart and a feed of the latest step-ups, blocks and frauds; each feed row
+  opens in Decide.
+- At the end of a replay every total equals `/api/policy/evaluate` for the same costs
+  (checked in the browser at €8 friction: €4,927 vs €5,555, 86 stepped up, 52 blocked).
+- Checks: `test_decide_page_matches_python` scores 12 real rows under three cost settings
+  and compares score, decision and label with Python; `policy.test.ts` now also checks
+  per-row costs and fixed-rule decisions against `row_costs` and `fixed_actions`.
+- Fixed on the way: the test period's `last_step` is a whole hour (47), so the replay
+  runs to `last_step + 1`; an earlier version stopped at 47:00 and missed 4,856 rows.
 
 ## Architecture
 

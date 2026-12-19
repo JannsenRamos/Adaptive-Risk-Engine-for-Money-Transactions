@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { CARRIED_KEYS } from "../useCosts";
 import { useMeta } from "../api/client";
 
 type Theme = "system" | "light" | "dark";
@@ -7,8 +8,8 @@ type Theme = "system" | "light" | "dark";
 const PAGES: { to: string; label: string; phase?: number }[] = [
   { to: "/results", label: "Results" },
   { to: "/policy", label: "Policy" },
-  { to: "/decide", label: "Decide", phase: 4 },
-  { to: "/replay", label: "Replay", phase: 4 },
+  { to: "/decide", label: "Decide" },
+  { to: "/replay", label: "Replay" },
   { to: "/scenario", label: "Scenario", phase: 5 },
 ];
 
@@ -27,6 +28,12 @@ function useTheme(): [Theme, () => void] {
 export function Layout() {
   const meta = useMeta();
   const [theme, nextTheme] = useTheme();
+  // Cost settings follow the user between pages
+  const { search } = useLocation();
+  const carried = new URLSearchParams();
+  const cur = new URLSearchParams(search);
+  CARRIED_KEYS.forEach((k) => { const v = cur.get(k); if (v !== null) carried.set(k, v); });
+  const carry = carried.toString() ? `?${carried}` : "";
   return (
     <div className="app">
       <nav className="nav" aria-label="Pages">
@@ -38,7 +45,7 @@ export function Layout() {
               {p.label}<span className="nav-tag">soon</span>
             </span>
           ) : (
-            <NavLink key={p.to} to={p.to} className={({ isActive }) => (isActive ? "active" : undefined)}>
+            <NavLink key={p.to} to={{ pathname: p.to, search: p.to === "/results" ? "" : carry }} className={({ isActive }) => (isActive ? "active" : undefined)}>
               {p.label}
             </NavLink>
           ),

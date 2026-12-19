@@ -1,18 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useEvaluate, useMeta, usePoints, type Interval, type Meta, type PolicyEvaluate } from "../api/client";
 import { BarChart } from "../charts/BarChart";
 import { DecisionMap, X_MIN, type FixedRule, type MapPoint } from "../charts/DecisionMap";
 import { PolicyTable, policyRows, significance } from "../components/policy";
 import { Card, ErrorBox, Loading, Slider, StatTile, Toggle } from "../components/ui";
 import { MODEL_NAMES, int, money, moneyCompact, pct, prob } from "../format";
-import { COST_KEYS, blockCost, boundary, costsFromSearch, type Costs } from "../policy";
+import { COST_KEYS, blockCost, boundary, type Costs } from "../policy";
+import { STEP, useCosts } from "../useCosts";
 
-type Limits = Record<keyof Costs, [number, number]>;
-const STEP: Record<keyof Costs, number> = {
-  liability: 0.05, stepup_friction: 0.25, stepup_catch_rate: 0.01,
-  investigation_cost: 1, churn_prob: 0.01, clv: 10,
-};
 const TABLE_AMOUNTS = [1, 10, 50, 100, 250, 1000, 5000, 20000];
 
 function useDebounced<T>(value: T, key: string, ms: number): T {
@@ -37,38 +33,8 @@ function PolicyView({ meta }: { meta: Meta }) {
   const m$ = (v: number) => money(v, cur);
   const m$2 = (v: number) => money(v, cur, 2);
 
-  const defaults = useMemo(() => {
-    const d = meta.cost_defaults;
-    return Object.fromEntries(COST_KEYS.map((k) => [k, d[k]])) as Costs;
-  }, [meta]);
-  // Ranges reach well past the defaults, whatever the dataset
-  const limits = useMemo<Limits>(() => ({
-    liability: [0, 1],
-    stepup_friction: [0, Math.max(20, defaults.stepup_friction * 4)],
-    stepup_catch_rate: [0, 1],
-    investigation_cost: [0, Math.max(100, defaults.investigation_cost * 4)],
-    churn_prob: [0, 0.5],
-    clv: [0, Math.max(2000, defaults.clv * 4)],
-  }), [defaults]);
-
-  const [search, setSearch] = useSearchParams();
-  const searchKey = search.toString();
-  const costs = useMemo(() => costsFromSearch(search, defaults, limits),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [searchKey, defaults, limits]);
-  const models = meta.policy_models;
-  const model = models.includes(search.get("model") ?? "") ? search.get("model")! : models[0]!;
-
-  const update = (k: string, v: string | null) => setSearch((prev) => {
-    const n = new URLSearchParams(prev);
-    if (v === null) n.delete(k); else n.set(k, v);
-    return n;
-  }, { replace: true });
-  const setCost = (k: keyof Costs, v: number) =>
-    update(k, Math.abs(v - defaults[k]) < STEP[k] / 2 ? null : String(v));
-  const setModel = (m: string) => update("model", m === models[0] ? null : m);
-  const reset = () => setSearch(model === models[0] ? {} : { model }, { replace: true });
-  const changed = COST_KEYS.some((k) => search.has(k));
+  const { costs, defaults, limits, model, models, setCost, setModel, reset, changedKeys, carry } = useCosts(meta);
+  const changed = changedKeys.length > 0;
 
   // Boundaries follow the sliders at once; totals wait 150 ms after they stop
   const costsKey = COST_KEYS.map((k) => costs[k]).join(",");
@@ -157,7 +123,8 @@ function PolicyView({ meta }: { meta: Meta }) {
             </p>
           </div>
           <p className="note">These are assumptions, not measured costs. The settings are kept in the page address,
-            so a link reopens them.</p>
+            so a link reopens them, and they carry over to{" "}
+            <Link to={`/decide${carry}`}>Decide</Link> and <Link to={`/replay${carry}`}>Replay</Link>.</p>
         </aside>
 
         <div className="stack">

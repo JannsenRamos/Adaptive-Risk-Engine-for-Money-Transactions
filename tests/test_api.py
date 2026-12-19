@@ -185,3 +185,21 @@ def test_policy_page_totals_match_python(client, params, model):
         for field in ("total_cost", "approved", "stepped_up", "blocked", "fraud_pesos_stopped",
                       "genuine_stepped_up", "genuine_blocked"):
             assert out[name][field] == pytest.approx(d[field]), (name, field)
+
+
+@pytest.mark.parametrize("params", [{}, {"stepup_friction": 6.0, "liability": 0.5}, {"stepup_friction": 30.0}])
+def test_decide_page_matches_python(client, params):
+    """Phase 4 check: scoring a real test row gives the same score and decision as Python."""
+    from policy.costs import ACTIONS, CostParams, decide
+    test = np.load(ART / "test_scores.npz")
+    meta = client.get("/api/meta").json()
+    cp = CostParams(**{**{k: v for k, v in meta["cost_defaults"].items() if k != "block_cost"}, **params})
+    rng = np.random.default_rng(1)
+    frauds = np.flatnonzero(test["y"] == 1)
+    picks = np.concatenate([rng.choice(frauds, 6, replace=False), rng.choice(len(test["y"]), 6, replace=False)])
+    want = decide(test["p_lgbm"][picks], test["amount"][picks], cp)
+    for pos, w in zip(picks, want):
+        s = client.post("/api/score", json={"row_id": int(test["row_id"][pos]), "params": params}).json()
+        assert s["p_fraud"] == pytest.approx(float(test["p_lgbm"][pos]), rel=1e-6)
+        assert s["decision"] == ACTIONS[int(w)]
+        assert s["is_fraud"] == int(test["y"][pos])

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fixture from "./policy.fixture.json";
-import { ACTIONS, blockCost, boundary, costsFromSearch, decide, type Costs } from "./policy";
+import { ACTIONS, blockCost, boundary, costsFromSearch, decide, fixedAction, rowCost, type Costs } from "./policy";
 
 // Fixture written by dashboard/scripts/policy_fixture.py from policy/costs.py
 describe("policy.ts matches policy/costs.py", () => {
@@ -13,6 +13,11 @@ describe("policy.ts matches policy/costs.py", () => {
         const [lo, hi] = boundary(a, costs);
         expect(lo).toBeCloseTo(c.lo[i]!, 12);
         expect(hi).toBeCloseTo(c.hi[i]!, 12);
+        const fraud = fixture.y[i] === 1;
+        expect(rowCost(decide(p, a, costs), fraud, a, costs)).toBeCloseTo(c.row_cost[i]!, 9);
+        const f = fixedAction(p, 0.3, 0.01);
+        expect(f).toBe(ACTIONS[c.fixed_decision[i]!]);
+        expect(rowCost(f, fraud, a, costs)).toBeCloseTo(c.fixed_row_cost[i]!, 9);
       });
     });
   }

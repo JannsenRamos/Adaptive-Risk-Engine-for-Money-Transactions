@@ -61,3 +61,12 @@ export const PERIOD_NAMES: Record<string, string> = {
   cal: "Calibration and threshold tuning",
   test: "Test (held out)",
 };
+
+/** Hours since the first transaction → "Day 2 · 12:05". */
+export function clock(hours: number): string {
+  const totalMin = Math.floor(hours * 60 + 1e-6);
+  const day = Math.floor(totalMin / (24 * 60)) + 1;
+  const h = Math.floor((totalMin % (24 * 60)) / 60);
+  const m = totalMin % 60;
+  return `Day ${day} · ${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}

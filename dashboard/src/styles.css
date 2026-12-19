@@ -215,3 +215,33 @@ button.link {
 .chart .dot-ring { fill: none; stroke: var(--text-primary); stroke-width: 2; }
 .chart .halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
 .chart .region-label { fill: var(--text-primary); font-size: 13px; font-weight: 600; }
+
+/* ── decide page ───────────────────────────────────────────────────────── */
+.decide-layout { display: grid; grid-template-columns: minmax(360px, 420px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .decide-layout { grid-template-columns: 1fr; } }
+.picker { position: sticky; top: 16px; }
+table.pick tbody tr { cursor: pointer; }
+table.pick tbody tr:hover td { background: var(--surface-2); }
+table.pick tbody tr.selected td { background: var(--accent-wash); font-weight: 600; }
+table.pick td, table.feed td { white-space: nowrap; }
+.pager { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.verdict { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 8px; }
+@media (max-width: 800px) { .verdict { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.verdict .label { color: var(--text-secondary); font-size: 13px; }
+.verdict .detail { color: var(--text-secondary); font-size: 12px; }
+.verdict-value { font-size: 20px; font-weight: 600; display: flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.verdict-value .key-rect { width: 12px; height: 12px; }
+td.formula { font-variant-numeric: tabular-nums; color: var(--text-secondary); font-size: 12.5px; }
+.chart .band { fill-opacity: 0.85; }
+.chart .band-label { fill: #ffffff; font-size: 12px; font-weight: 600; }
+.chart .marker { stroke: var(--text-primary); stroke-width: 2; }
+a.badge { text-decoration: none; color: var(--text-primary); }
+a.badge:hover { background: var(--surface-2); }
+
+/* ── replay page ───────────────────────────────────────────────────────── */
+.replay-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.replay-bar .scrub { flex: 1 1 240px; accent-color: var(--series-1); }
+.replay-bar .note { font-variant-numeric: tabular-nums; min-width: 150px; }
+.btn-primary { background: var(--series-1); border-color: var(--series-1); color: #ffffff; font-weight: 600; min-width: 84px; }
+.replay-grid { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+@media (max-width: 1100px) { .replay-grid { grid-template-columns: 1fr; } }
