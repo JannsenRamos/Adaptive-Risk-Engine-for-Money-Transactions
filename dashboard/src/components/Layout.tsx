@@ -6,7 +6,7 @@ type Theme = "system" | "light" | "dark";
 
 const PAGES: { to: string; label: string; phase?: number }[] = [
   { to: "/results", label: "Results" },
-  { to: "/policy", label: "Policy", phase: 3 },
+  { to: "/policy", label: "Policy" },
   { to: "/decide", label: "Decide", phase: 4 },
   { to: "/replay", label: "Replay", phase: 4 },
   { to: "/scenario", label: "Scenario", phase: 5 },

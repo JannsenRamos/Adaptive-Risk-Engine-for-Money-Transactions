@@ -158,3 +158,30 @@ def test_full_replay_totals_match_evaluate(client):
 
 def test_unknown_api_path_is_404(client):
     assert client.get("/api/nope").status_code == 404
+
+
+@pytest.mark.parametrize("params", [
+    {"stepup_friction": 4.0, "liability": 0.5},
+    {"stepup_catch_rate": 0.6, "investigation_cost": 40.0, "churn_prob": 0.2, "clv": 900.0},
+    {"stepup_friction": 30.0},                     # above the block cost: no step-up at all
+])
+@pytest.mark.parametrize("model", ["lgbm", "logreg"])
+def test_policy_page_totals_match_python(client, params, model):
+    """Phase 3 check: what the Policy page shows equals policy/ run directly on the artifacts."""
+    from policy.costs import CostParams, compare_policies, tune_fixed
+    test = np.load(ART / "test_scores.npz")
+    cal = np.load(ART / "cal_scores.npz")
+    meta = client.get("/api/meta").json()
+    defaults = {k: v for k, v in meta["cost_defaults"].items() if k != "block_cost"}
+    cp = CostParams(**{**defaults, **params})
+    key = f"p_{model}"
+    fixed = tune_fixed(cal["y"], cal[key], cal["amount"], cp)
+    fixed2 = tune_fixed(cal["y"], cal[key], cal["amount"], cp, with_stepup=True)
+    direct = compare_policies(test["y"], test[key], test["amount"], cp, fixed, fixed2)
+
+    out = client.post("/api/policy/evaluate", json={"model": model, "params": params}).json()["results"]
+    assert set(out) == set(direct)
+    for name, d in direct.items():
+        for field in ("total_cost", "approved", "stepped_up", "blocked", "fraud_pesos_stopped",
+                      "genuine_stepped_up", "genuine_blocked"):
+            assert out[name][field] == pytest.approx(d[field]), (name, field)

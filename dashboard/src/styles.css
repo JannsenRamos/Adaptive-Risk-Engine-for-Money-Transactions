@@ -17,6 +17,10 @@
   --muted-mark: #c2c2c2;
   --accent-wash: rgba(37, 125, 224, 0.08);
   --focus: #257de0;
+  --act-approve: var(--series-1);
+  --act-stepup: var(--series-3);
+  --act-block: var(--series-2);
+  --region-opacity: 0.15;
   --font: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
@@ -36,6 +40,7 @@
     --muted-mark: #474747;
     --accent-wash: rgba(51, 140, 237, 0.12);
     --focus: #338ced;
+    --region-opacity: 0.22;
   }
 }
 :root[data-theme="dark"] {
@@ -54,6 +59,7 @@
   --muted-mark: #474747;
   --accent-wash: rgba(51, 140, 237, 0.12);
   --focus: #338ced;
+  --region-opacity: 0.22;
 }
 
 * { box-sizing: border-box; }
@@ -173,3 +179,39 @@ table.data tr.emph td { font-weight: 600; }
 .tooltip .tt-row span.name { color: var(--text-secondary); }
 
 .refetching { opacity: 0.55; transition: opacity 120ms; }
+
+/* ── policy page ───────────────────────────────────────────────────────── */
+.policy-layout { display: grid; grid-template-columns: 292px minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1000px) { .policy-layout { grid-template-columns: 1fr; } }
+.controls { position: sticky; top: 16px; display: grid; gap: 14px; }
+.controls-head { display: flex; justify-content: space-between; align-items: center; }
+.controls-head h2 { font-size: 15px; font-weight: 600; margin: 0; }
+.control-group { display: grid; gap: 10px; padding-top: 12px; border-top: 1px solid var(--grid); }
+.group-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.04em; }
+.slider { display: grid; gap: 2px; }
+.slider-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.slider-head output { font-variant-numeric: tabular-nums; font-weight: 600; }
+.slider input[type="range"] { width: 100%; margin: 4px 0; accent-color: var(--series-1); }
+.slider-hint { font-size: 12px; color: var(--text-secondary); min-height: 0; }
+.derived { margin: 0; font-size: 12.5px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.derived strong { color: var(--text-primary); }
+.btn {
+  font: inherit; font-size: 12px; padding: 3px 10px; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary);
+}
+.btn:disabled { opacity: 0.5; cursor: default; }
+button.link {
+  font: inherit; font-size: 12px; border: 0; padding: 0; background: none; cursor: pointer;
+  color: var(--text-secondary); text-decoration: underline; text-underline-offset: 2px;
+}
+
+.chart .region { fill-opacity: var(--region-opacity); }
+.chart .grid-soft { stroke: var(--grid); stroke-opacity: 0.8; }
+.chart .boundary { fill: none; stroke: var(--text-secondary); stroke-width: 1.5; }
+.chart .fixed-line { stroke: var(--text-primary); stroke-width: 1.5; stroke-dasharray: 6 4; opacity: 0.7; }
+.chart .crosshair { stroke: var(--text-secondary); stroke-dasharray: 2 3; }
+.chart .dot-genuine { fill: var(--text-secondary); fill-opacity: 0.45; }
+.chart .dot-fraud { fill: var(--text-primary); stroke: var(--surface-1); stroke-width: 1.5; }
+.chart .dot-ring { fill: none; stroke: var(--text-primary); stroke-width: 2; }
+.chart .halo { paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round; }
+.chart .region-label { fill: var(--text-primary); font-size: 13px; font-weight: 600; }

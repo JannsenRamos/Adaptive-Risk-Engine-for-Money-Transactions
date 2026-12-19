@@ -1,6 +1,6 @@
 // Typed access to the FastAPI backend. Types come from schema.d.ts, which
 // `npm run gen:api` generates from api/schemas.py.
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { components } from "./schema";
 
 export type Schemas = components["schemas"];
@@ -8,6 +8,10 @@ export type Meta = Schemas["Meta"];
 export type Results = Schemas["ResultsOut"];
 export type Outcome = Schemas["Outcome"];
 export type Period = Schemas["Period"];
+export type Interval = Schemas["Interval"];
+export type CostParamsIn = Schemas["CostParamsIn"];
+export type PolicyEvaluate = Schemas["PolicyEvaluateOut"];
+export type PolicyPoints = Schemas["PolicyPoints"];
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) {
@@ -36,6 +40,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   meta: () => request<Meta>("/api/meta"),
   results: () => request<Results>("/api/results"),
+  evaluate: (body: { model: string; params: CostParamsIn; bootstrap: boolean }) =>
+    request<PolicyEvaluate>("/api/policy/evaluate", { method: "POST", body: JSON.stringify(body) }),
+  points: (model: string) => request<PolicyPoints>(`/api/policy/points?model=${encodeURIComponent(model)}`),
 };
 
 export function useMeta() {
@@ -44,4 +51,18 @@ export function useMeta() {
 
 export function useResults() {
   return useQuery({ queryKey: ["results"], queryFn: api.results, staleTime: Infinity });
+}
+
+/** Policy outcomes on the test period. Keeps the last answer on screen while the next one loads. */
+export function useEvaluate(model: string, params: CostParamsIn, bootstrap: boolean) {
+  return useQuery({
+    queryKey: ["evaluate", model, params, bootstrap],
+    queryFn: () => api.evaluate({ model, params, bootstrap }),
+    placeholderData: keepPreviousData,
+    staleTime: Infinity,
+  });
+}
+
+export function usePoints(model: string) {
+  return useQuery({ queryKey: ["points", model], queryFn: () => api.points(model), staleTime: Infinity });
 }

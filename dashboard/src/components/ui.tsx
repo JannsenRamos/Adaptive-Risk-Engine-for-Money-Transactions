@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 
 /** A card whose chart always has a table view one click away. */
 export function Card({ title, subtitle, chart, table, actions }: {
@@ -63,6 +63,29 @@ export function ErrorBox({ error }: { error: unknown }) {
       <p className="note">{msg}</p>
       <p className="note">Start it with <code>python -m api</code> from the repo root, and build the
         artifacts first if needed: <code>python -m scoring.build_artifacts</code>.</p>
+    </div>
+  );
+}
+
+/** A labelled range input that shows its value and, when moved, the default. */
+export function Slider({ label, value, min, max, step, onChange, format, hint, defaultValue }: {
+  label: string; value: number; min: number; max: number; step: number;
+  onChange: (v: number) => void; format: (v: number) => string; hint?: ReactNode; defaultValue?: number;
+}) {
+  const id = useId();
+  const moved = defaultValue !== undefined && Math.abs(value - defaultValue) > step / 2;
+  return (
+    <div className="slider">
+      <div className="slider-head">
+        <label htmlFor={id}>{label}</label>
+        <output htmlFor={id}>{format(value)}</output>
+      </div>
+      <input id={id} type="range" min={min} max={max} step={step} value={value}
+             aria-valuetext={format(value)} onChange={(e) => onChange(Number(e.target.value))} />
+      <div className="slider-hint">
+        {hint}
+        {moved && <> <button className="link" onClick={() => onChange(defaultValue!)}>default {format(defaultValue!)}</button></>}
+      </div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–2 done (2026-12-19), Phase 3 (Policy page) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–3 done (2026-12-19), Phase 4 (Decide and Replay pages) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -80,6 +80,25 @@ API reproduces the build's numbers exactly.
   sensitivity table, data notes. Every chart has a table view; light and dark modes
   use the validated reference palette.
 - `/api/results` is now fully typed, so the page has no untyped data.
+
+### Phase 3 outcome (2026-12-19)
+
+- Policy page at `/policy`: six cost sliders (liability, step-up friction and catch
+  rate, investigation cost, churn chance, CLV), a model toggle, and the derived cost of
+  one wrong block. Settings live in the page address, so a link reopens them.
+- Decision map: amount × P(fraud), both on log scales, shaded approve / step-up / block,
+  with every test fraud and a 3.2% sample of genuine rows. The boundaries are computed
+  in the browser (`dashboard/src/policy.ts`, a copy of the closed form in
+  `policy/costs.py`), so they follow a slider while it is dragged. The best fixed rule
+  is shown as dashed lines. Hover reads a transaction or the thresholds at an amount;
+  arrow keys do the same; the table view lists the thresholds at set amounts.
+- Totals come from `/api/policy/evaluate` 150 ms after a slider stops (measured: the
+  tiles update about 290 ms after the change). A second request adds the 95% bootstrap
+  intervals, so the headline numbers don't wait for it.
+- Checks: `src/policy.test.ts` compares the TypeScript rule with Python on 5 cost settings
+  × 302 rows (fixture from `dashboard/scripts/policy_fixture.py`);
+  `test_policy_page_totals_match_python` checks the page's totals against `policy/`
+  called directly, for both models and three settings.
 
 ## Architecture
 
