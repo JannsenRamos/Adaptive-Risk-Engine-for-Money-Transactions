@@ -1,7 +1,12 @@
-streamlit>=1.28.0
-numpy>=1.24.0
-pandas>=2.0.0
-python-dotenv>=1.0.0
-scikit-learn>=1.3.0
-matplotlib>=3.7.0
-plotly>=5.14.0
+numpy>=2.0
+pytest>=8.0
+fastapi==0.135.3
+uvicorn==0.42.0
+lightgbm==4.6.0
+pandas==3.0.1
+scikit-learn==1.8.0
+shap==0.51.0
+httpx==0.28.1
+# pyarrow>=16.0 is required for parquet output; skip on Python 3.14+ until wheels are published
+# make_splits.py falls back to gzip-CSV automatically when pyarrow is unavailable
+pyarrow>=16.0; python_version < "3.14"

@@ -4,7 +4,8 @@ Trains a RandomForestClassifier on either:
   1. The PaySim Kaggle dataset  (data/PS_20174392719_1491204439457_log.csv)  ← preferred
   2. Synthetic simulation data generated internally                           ← fallback
 
-Exposes a predict_proba interface for app.py.
+Part of the earlier five-signal engine, kept for reference; the decision engine
+uses scoring/ instead.
 """
 import warnings
 from pathlib import Path

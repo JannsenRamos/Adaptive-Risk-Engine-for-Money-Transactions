@@ -1,1 +1,1 @@
-# api — Service layer (placeholder for future FastAPI/Flask endpoints)
+"""HTTP API for the SAVE decision engine."""
