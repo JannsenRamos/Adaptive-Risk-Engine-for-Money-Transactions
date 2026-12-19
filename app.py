@@ -28,9 +28,9 @@ BASE = Path(__file__).parent
 personas_path = BASE / "data" / "personas.json"
 config_path   = BASE / "data" / "weights_config.json"
 
-with open(personas_path) as f:
+with open(personas_path, encoding="utf-8") as f:
     personas = json.load(f)
-with open(config_path) as f:
+with open(config_path, encoding="utf-8") as f:
     weights_config = json.load(f)
 
 persona_options = {p["label"]: p for p in personas}

@@ -5,12 +5,12 @@ import { useMeta } from "../api/client";
 
 type Theme = "system" | "light" | "dark";
 
-const PAGES: { to: string; label: string; phase?: number }[] = [
+const PAGES: { to: string; label: string; phase?: number; simulated?: boolean }[] = [
   { to: "/results", label: "Results" },
   { to: "/policy", label: "Policy" },
   { to: "/decide", label: "Decide" },
   { to: "/replay", label: "Replay" },
-  { to: "/scenario", label: "Scenario", phase: 5 },
+  { to: "/scenario", label: "Scenario", simulated: true },
 ];
 
 function useTheme(): [Theme, () => void] {
@@ -45,8 +45,8 @@ export function Layout() {
               {p.label}<span className="nav-tag">soon</span>
             </span>
           ) : (
-            <NavLink key={p.to} to={{ pathname: p.to, search: p.to === "/results" ? "" : carry }} className={({ isActive }) => (isActive ? "active" : undefined)}>
-              {p.label}
+            <NavLink key={p.to} to={{ pathname: p.to, search: p.to === "/results" || p.simulated ? "" : carry }} className={({ isActive }) => (isActive ? "active" : undefined)}>
+              {p.label}{p.simulated && <span className="nav-tag">simulated</span>}
             </NavLink>
           ),
         )}

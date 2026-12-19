@@ -275,3 +275,102 @@ class ResultsOut(BaseModel):
     policy: dict[str, PolicyComparison] = Field(description="Keyed by model")
     sensitivity: list[SensitivityRow]
     notes: list[str]
+
+
+# ── Scenario mode (simulated; never part of a reported metric) ───────────────
+
+AttackType = Literal["session_hijack", "cnp", "cred_stuffing", "account_drain"]
+
+
+class ScenarioPersona(BaseModel):
+    persona_id: str
+    label: str
+    income_range: str
+    age_group: str
+    platform: str
+    usage_frequency: str
+    avg_daily_velocity: int
+    avg_daily_spend: float
+    primary_purposes: list[str]
+
+
+class ScenarioAttack(BaseModel):
+    id: AttackType
+    label: str
+    description: str
+
+
+class ScenarioOptions(BaseModel):
+    synthetic: Literal[True] = True
+    banner: str
+    currency: str
+    currency_symbol: str
+    personas: list[ScenarioPersona]
+    attacks: list[ScenarioAttack]
+    params: CostParamsOut
+
+
+class ScenarioIn(BaseModel):
+    persona_id: str
+    attacks: list[AttackType] = Field(default_factory=lambda: ["session_hijack", "cnp", "cred_stuffing", "account_drain"])
+    strength: float = Field(1.0, ge=0, le=3, description="Multiplier on the assumed signal weights")
+    attack_visibility: float = Field(0.0, ge=0, le=1,
+        description="Share of attacks given a base score from real fraud rows")
+    seed: int = Field(0, ge=0)
+
+
+class ScenarioPersonaRun(BaseModel):
+    persona_id: str
+    label: str
+    typical_payment: float
+    starting_balance: float
+
+
+class ScenarioKind(BaseModel):
+    kind: str
+    label: str
+    n: int
+    amount: float
+    mean_preamble: float
+    mean_drift: float
+    mean_amount_risk: float
+    burst_share: float
+    mean_p_base: float
+    mean_p_context: float
+    without: dict[Action, int]
+    with_: dict[Action, int] = Field(alias="with")
+    stopped_share_without: Optional[float]
+    stopped_share_with: Optional[float]
+
+    model_config = {"populate_by_name": True, "serialize_by_alias": True}
+
+
+class ScenarioRow(BaseModel):
+    kind: str
+    amount: float
+    purpose: str
+    session_events: int
+    preamble: float
+    drift: float
+    amount_risk: float
+    burst: bool
+    p_base: float
+    p_context: float
+    decision_without: Action
+    decision_with: Action
+
+
+class ScenarioOut(BaseModel):
+    synthetic: Literal[True]
+    banner: str
+    currency: str
+    currency_symbol: str
+    persona: ScenarioPersonaRun
+    settings: ScenarioIn
+    params: CostParamsOut
+    signal_weights: dict[str, float]
+    without_context: Outcome
+    with_context: Outcome
+    by_kind: list[ScenarioKind]
+    sample: list[ScenarioRow]
+    assumptions: list[str]

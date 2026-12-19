@@ -16,6 +16,10 @@ export type ScoreOut = Schemas["ScoreOut"];
 export type TxRow = Schemas["TxRow"];
 export type TxPage = Schemas["TxPage"];
 export type ReplayOut = Schemas["ReplayOut"];
+// Scenario mode: simulated, used only by the Scenario page
+export type ScenarioOptions = Schemas["ScenarioOptions"];
+export type ScenarioIn = Schemas["ScenarioIn"];
+export type ScenarioOut = Schemas["ScenarioOut"];
 export type TxQuery = { offset: number; limit: number; only?: "fraud" | "genuine"; sort: "time" | "risk";
                         decision?: "approve" | "step_up" | "block" };
 
@@ -58,6 +62,9 @@ export const api = {
   },
   replay: (body: { model: string; params: CostParamsIn; offset: number; limit: number }) =>
     request<ReplayOut>("/api/replay", { method: "POST", body: JSON.stringify(body) }),
+  scenarioOptions: () => request<ScenarioOptions>("/api/scenario/options"),
+  scenarioRun: (body: ScenarioIn) =>
+    request<ScenarioOut>("/api/scenario/run", { method: "POST", body: JSON.stringify(body) }),
   points: (model: string) => request<PolicyPoints>(`/api/policy/points?model=${encodeURIComponent(model)}`),
 };
 
@@ -95,5 +102,14 @@ export function useScore(rowId: number | null, params: CostParamsIn) {
 
 export function useTransactions(q: TxQuery) {
   return useQuery({ queryKey: ["transactions", q], queryFn: () => api.transactions(q),
+                    placeholderData: keepPreviousData, staleTime: Infinity });
+}
+
+export function useScenarioOptions() {
+  return useQuery({ queryKey: ["scenario-options"], queryFn: api.scenarioOptions, staleTime: Infinity });
+}
+
+export function useScenarioRun(body: ScenarioIn) {
+  return useQuery({ queryKey: ["scenario-run", body], queryFn: () => api.scenarioRun(body),
                     placeholderData: keepPreviousData, staleTime: Infinity });
 }

@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–4 done (2026-12-19), Phase 5 (Scenario page) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–5 done (2026-12-19), Phase 6 (packaging) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -65,7 +65,7 @@ functions with no Streamlit imports. Otherwise the UI gets built on the old
 | `GET /api/transactions` (filter by fraud/decision, sort by time/risk) | – |
 | `POST /api/replay` (time order + running totals) | 22 ms per 200 rows |
 
-`POST /api/scenario/run` is deferred to Phase 5. Tests in `tests/test_api.py` check the
+`POST /api/scenario/run` was added in Phase 5 (below). Tests in `tests/test_api.py` check the
 API reproduces the build's numbers exactly.
 
 ### Phase 2 outcome (2026-12-19)
@@ -121,6 +121,36 @@ API reproduces the build's numbers exactly.
   per-row costs and fixed-rule decisions against `row_costs` and `fixed_actions`.
 - Fixed on the way: the test period's `last_step` is a whole hour (47), so the replay
   runs to `last_step + 1`; an earlier version stopped at 47:00 and missed 4,856 rows.
+
+### Phase 5 outcome (2026-12-19)
+
+- `scenario/simulate.py`: simulates one persona's genuine payments (from
+  `data/personas.json`) plus 50 of each chosen attack (session hijack, card-not-present,
+  credential stuffing, account drain). Base scores are drawn from the real model's scores
+  on genuine test rows, because these attacks use the customer's own account; a slider
+  hands a share of attacks scores from real fraud rows instead. `scenario/context.py`
+  supplies the preamble, purpose-drift and amount signals, plus a burst flag; they shift
+  the score in log-odds by assumed weights, centred on the persona's genuine behaviour.
+  The cost policy then decides without and with the shift.
+- Money is in pesos with scenario-only cost settings (`CostParams()` defaults), never
+  mixed with the euro settings used on the real data.
+- `GET /api/scenario/options`, `POST /api/scenario/run` (about 0.2 s); every response
+  carries `synthetic: true` and the banner text.
+- Scenario page (`/scenario`, marked "simulated" in the nav, no cost settings carried
+  in): a sticky banner with no close button, persona and attack controls, signal
+  strength (0–3×), share of attacks visible to the base model, a new-draw button; then
+  without → with tiles, stopped share per attack, signal means, a sample of simulated
+  transactions and the assumptions.
+- Example (Functional Professional, all attacks, 1×): attack money stopped 1% → 57%,
+  genuine customers interrupted 10 → 18 of 2,000. At 2.5×: 87%, but 78 interrupted.
+  Small attacks (card-not-present, credential stuffing) mostly stay approved, because a
+  step-up costs more than they would lose.
+- `tests/test_scenario.py`: responses are marked synthetic and repeatable for a seed;
+  running every persona leaves `/api/results` and `/api/policy/evaluate` byte-for-byte
+  unchanged; no module behind a reported number imports `scenario`; the Results, Policy,
+  Decide and Replay pages never call the scenario API.
+- Also fixed: `app.py` now opens `personas.json` and `weights_config.json` as UTF-8, so the
+  old Streamlit app shows `₱` instead of `â‚±` on Windows.
 
 ## Architecture
 

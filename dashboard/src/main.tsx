@@ -6,6 +6,7 @@ import { Layout } from "./components/Layout";
 import { DecidePage } from "./pages/Decide";
 import { PolicyPage } from "./pages/Policy";
 import { ReplayPage } from "./pages/Replay";
+import { ScenarioPage } from "./pages/Scenario";
 import { ResultsPage } from "./pages/Results";
 import "./styles.css";
 
@@ -22,6 +23,7 @@ const router = createBrowserRouter([
       { path: "/policy", element: <PolicyPage /> },
       { path: "/decide", element: <DecidePage /> },
       { path: "/replay", element: <ReplayPage /> },
+      { path: "/scenario", element: <ScenarioPage /> },
       { path: "*", element: <Navigate to="/results" replace /> },
     ],
   },

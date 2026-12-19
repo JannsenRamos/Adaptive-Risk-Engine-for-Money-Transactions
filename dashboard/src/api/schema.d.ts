@@ -137,6 +137,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/scenario/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personas and attack types for scenario mode */
+        get: operations["options_api_scenario_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/scenario/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Run one simulated scenario (always synthetic) */
+        post: operations["run_api_scenario_run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -558,6 +592,191 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ScenarioAttack */
+        ScenarioAttack: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "session_hijack" | "cnp" | "cred_stuffing" | "account_drain";
+            /** Label */
+            label: string;
+            /** Description */
+            description: string;
+        };
+        /** ScenarioIn */
+        ScenarioIn: {
+            /** Persona Id */
+            persona_id: string;
+            /** Attacks */
+            attacks?: ("session_hijack" | "cnp" | "cred_stuffing" | "account_drain")[];
+            /**
+             * Strength
+             * @description Multiplier on the assumed signal weights
+             * @default 1
+             */
+            strength: number;
+            /**
+             * Attack Visibility
+             * @description Share of attacks given a base score from real fraud rows
+             * @default 0
+             */
+            attack_visibility: number;
+            /**
+             * Seed
+             * @default 0
+             */
+            seed: number;
+        };
+        /** ScenarioKind */
+        ScenarioKind: {
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            /** N */
+            n: number;
+            /** Amount */
+            amount: number;
+            /** Mean Preamble */
+            mean_preamble: number;
+            /** Mean Drift */
+            mean_drift: number;
+            /** Mean Amount Risk */
+            mean_amount_risk: number;
+            /** Burst Share */
+            burst_share: number;
+            /** Mean P Base */
+            mean_p_base: number;
+            /** Mean P Context */
+            mean_p_context: number;
+            /** Without */
+            without: {
+                [key: string]: number;
+            };
+            /** With */
+            with: {
+                [key: string]: number;
+            };
+            /** Stopped Share Without */
+            stopped_share_without: number | null;
+            /** Stopped Share With */
+            stopped_share_with: number | null;
+        };
+        /** ScenarioOptions */
+        ScenarioOptions: {
+            /**
+             * Synthetic
+             * @default true
+             * @constant
+             */
+            synthetic: true;
+            /** Banner */
+            banner: string;
+            /** Currency */
+            currency: string;
+            /** Currency Symbol */
+            currency_symbol: string;
+            /** Personas */
+            personas: components["schemas"]["ScenarioPersona"][];
+            /** Attacks */
+            attacks: components["schemas"]["ScenarioAttack"][];
+            params: components["schemas"]["CostParamsOut"];
+        };
+        /** ScenarioOut */
+        ScenarioOut: {
+            /**
+             * Synthetic
+             * @constant
+             */
+            synthetic: true;
+            /** Banner */
+            banner: string;
+            /** Currency */
+            currency: string;
+            /** Currency Symbol */
+            currency_symbol: string;
+            persona: components["schemas"]["ScenarioPersonaRun"];
+            settings: components["schemas"]["ScenarioIn"];
+            params: components["schemas"]["CostParamsOut"];
+            /** Signal Weights */
+            signal_weights: {
+                [key: string]: number;
+            };
+            without_context: components["schemas"]["Outcome"];
+            with_context: components["schemas"]["Outcome"];
+            /** By Kind */
+            by_kind: components["schemas"]["ScenarioKind"][];
+            /** Sample */
+            sample: components["schemas"]["ScenarioRow"][];
+            /** Assumptions */
+            assumptions: string[];
+        };
+        /** ScenarioPersona */
+        ScenarioPersona: {
+            /** Persona Id */
+            persona_id: string;
+            /** Label */
+            label: string;
+            /** Income Range */
+            income_range: string;
+            /** Age Group */
+            age_group: string;
+            /** Platform */
+            platform: string;
+            /** Usage Frequency */
+            usage_frequency: string;
+            /** Avg Daily Velocity */
+            avg_daily_velocity: number;
+            /** Avg Daily Spend */
+            avg_daily_spend: number;
+            /** Primary Purposes */
+            primary_purposes: string[];
+        };
+        /** ScenarioPersonaRun */
+        ScenarioPersonaRun: {
+            /** Persona Id */
+            persona_id: string;
+            /** Label */
+            label: string;
+            /** Typical Payment */
+            typical_payment: number;
+            /** Starting Balance */
+            starting_balance: number;
+        };
+        /** ScenarioRow */
+        ScenarioRow: {
+            /** Kind */
+            kind: string;
+            /** Amount */
+            amount: number;
+            /** Purpose */
+            purpose: string;
+            /** Session Events */
+            session_events: number;
+            /** Preamble */
+            preamble: number;
+            /** Drift */
+            drift: number;
+            /** Amount Risk */
+            amount_risk: number;
+            /** Burst */
+            burst: boolean;
+            /** P Base */
+            p_base: number;
+            /** P Context */
+            p_context: number;
+            /**
+             * Decision Without
+             * @enum {string}
+             */
+            decision_without: "approve" | "step_up" | "block";
+            /**
+             * Decision With
+             * @enum {string}
+             */
+            decision_with: "approve" | "step_up" | "block";
+        };
         /** ScoreIn */
         ScoreIn: {
             /**
@@ -895,6 +1114,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReplayOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_scenario_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOptions"];
+                };
+            };
+        };
+    };
+    run_api_scenario_run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
                 };
             };
             /** @description Validation Error */

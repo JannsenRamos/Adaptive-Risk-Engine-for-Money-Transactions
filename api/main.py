@@ -16,7 +16,7 @@ from fastapi import APIRouter, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from api.routes import decide, meta, policy
+from api.routes import decide, meta, policy, scenario
 from api.state import State
 
 DIST = Path(__file__).resolve().parent.parent / "dashboard" / "dist"
@@ -36,7 +36,7 @@ def create_app(state: State | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     api = APIRouter(prefix="/api")
-    for r in (meta.router, policy.router, decide.router):
+    for r in (meta.router, policy.router, decide.router, scenario.router):
         api.include_router(r)
     app.include_router(api)
 
