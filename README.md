@@ -9,6 +9,78 @@
 
 ---
 
+## Run the decision engine locally
+
+The engine runs as one local web app at **http://127.0.0.1:8000**: a FastAPI backend
+(`api/`) that also serves the React dashboard (`dashboard/`). It only listens on your
+own machine.
+
+| Page | What it shows |
+| :--- | :--- |
+| **Results** | Risk model and cost-policy results on the held-out last 12 hours of real transactions |
+| **Policy** | Cost sliders that move the approve / step-up / block boundaries, with totals and 95% intervals |
+| **Decide** | One real test transaction: its score, the expected cost of each action, and the reasons (SHAP) |
+| **Replay** | The test period played back in time, cost policy against a fixed-threshold rule |
+| **Scenario** | Simulated attacks on synthetic personas. Clearly labelled, and never part of a reported metric |
+
+### What you need
+
+- **Python 3.10+** and **Node.js 20+** (Node is only used to build the dashboard)
+- The ULB credit-card dataset: download `creditcard.csv` from
+  [Kaggle](https://www.kaggle.com/datasets/mlg-ulb/creditcardfraud) and put it in `data/`
+  (it is not in Git)
+
+### First run (Windows)
+
+```powershell
+git clone https://github.com/JannsenRamos/Adaptive-Risk-Engine-for-Money-Transactions.git
+cd Adaptive-Risk-Engine-for-Money-Transactions
+python -m venv venv
+venv\Scripts\python -m pip install -r requirements.txt
+./run.ps1
+```
+
+`run.ps1` does whatever is still missing and then starts the server:
+
+1. picks a Python that has the packages (`.venv`, then `venv`, then `python` on PATH);
+2. trains the models and writes `artifacts/creditcard/` if they don't exist yet
+   (first run only, a few minutes);
+3. runs `npm ci` in `dashboard/` if `node_modules` is missing;
+4. builds the dashboard if `dashboard/dist` is missing or older than its sources;
+5. starts the API. Press **Ctrl+C** to stop.
+
+Later runs skip straight to step 5. Options: `-Port 8080`, `-Open` (opens the browser
+when the server is ready), `-Rebuild` (forces a dashboard build), `-Python <path>`.
+
+If PowerShell refuses to run scripts, use
+`powershell -ExecutionPolicy Bypass -File .\run.ps1`, or allow local scripts once with
+`Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+### macOS / Linux, or by hand
+
+```bash
+pip install -r requirements.txt
+python -m scoring.build_artifacts          # once: writes artifacts/creditcard/
+(cd dashboard && npm ci && npm run build)  # once, and after frontend changes
+python -m api                              # http://127.0.0.1:8000, API docs at /docs
+```
+
+### Developing
+
+```bash
+python -m api --reload            # API, restarts on Python changes
+cd dashboard && npm run dev       # dashboard with hot reload at http://127.0.0.1:5173
+pytest                            # engine and API tests
+cd dashboard && npm test          # frontend tests
+cd dashboard && npm run gen:api   # regenerate TypeScript types after changing api/schemas.py
+```
+
+> Everything below describes the **old Streamlit simulator** (`streamlit run app.py`),
+> which is being replaced by the app above. Its benchmark numbers come from synthetic
+> attack features and are not real results.
+
+---
+
 ## 📖 Overview
 
 **SAVE Engine** is an interactive fraud-detection simulator that demonstrates how adaptive risk scoring works in real-time payment systems. It combines a **machine-learning model** (Random Forest trained on the [PaySim](https://www.kaggle.com/datasets/ealaxi/paysim1) dataset) with **rule-based heuristics** to produce a single _friction score_ for every transaction — determining whether it is **auto-approved**, requires **step-up authentication**, or is **hard-blocked**.

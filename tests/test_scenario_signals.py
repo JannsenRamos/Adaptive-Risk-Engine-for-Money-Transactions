@@ -20,6 +20,11 @@ from typing import Dict
 import numpy as np
 import pytest
 
+from data.paysim_loader import CSV_PATH as PAYSIM_CSV
+
+# The split tests read the PaySim CSV, which is not in Git (download it from Kaggle)
+needs_paysim = pytest.mark.skipif(not PAYSIM_CSV.exists(), reason="PaySim CSV not in data/")
+
 from scenario.context import (
     AmountZScore,
     ContextResult,
@@ -605,6 +610,7 @@ class TestNoDataLeakage:
 
     # ── 7c. Train/val/test splits share zero rows ─────────────────────────────
 
+    @needs_paysim
     def test_splits_no_row_overlap(self):
         """
         Build splits from a small augmented dataset and verify that no
@@ -633,6 +639,7 @@ class TestNoDataLeakage:
         assert fp_train.isdisjoint(fp_test), "Train ∩ Test overlap detected"
         assert fp_val.isdisjoint(fp_test),   "Val ∩ Test overlap detected"
 
+    @needs_paysim
     def test_splits_attack_ratio_preserved(self):
         """
         Attack ratio in each split should approximate the overall ratio.
@@ -653,6 +660,7 @@ class TestNoDataLeakage:
                 f"{label} attack ratio = {ratio:.3f}, expected ~0.08 ± 0.03"
             )
 
+    @needs_paysim
     def test_splits_time_bucket_stratified(self):
         """
         Every time_bucket that exists in the combined dataset must appear

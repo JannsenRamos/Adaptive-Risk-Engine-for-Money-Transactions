@@ -1,6 +1,6 @@
 # UI Upgrade Plan: Streamlit → locally hosted web app
 
-Status: Phases 0–5 done (2026-12-19), Phase 6 (packaging) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
+Status: Phases 0–6 done (2026-12-19), Phase 7 (remove Streamlit) next · Written 2026-12-18 · Frontend: React (decided 2026-12-19)
 
 ## Goal
 
@@ -151,6 +151,26 @@ API reproduces the build's numbers exactly.
   Decide and Replay pages never call the scenario API.
 - Also fixed: `app.py` now opens `personas.json` and `weights_config.json` as UTF-8, so the
   old Streamlit app shows `₱` instead of `â‚±` on Windows.
+
+### Phase 6 outcome (2026-12-19)
+
+- `run.ps1` (plain ASCII, works in Windows PowerShell 5.1 and PowerShell 7): picks a
+  Python that has the packages (`-Python`, else `.venv`, `venv`, then `python` on PATH;
+  checked with `find_spec`, so no slow imports); builds `artifacts/creditcard/` if the
+  manifest is missing (or says where to download `creditcard.csv`); runs `npm ci` if
+  `node_modules` is missing; rebuilds `dashboard/dist` if it is missing or older than any
+  source file; then starts `python -m api`. Options: `-Port`, `-Open`, `-Rebuild`.
+  Honours `SAVE_DATASET`, `SAVE_ARTIFACTS_DIR` and `CREDITCARD_CSV`.
+- Checked on a fresh clone of the branch in a new venv: `pip install -r requirements.txt`
+  then `./run.ps1` trained the models (141 s), ran `npm ci`, built the dashboard and
+  served every page; the rebuilt totals matched the committed run (€3,711 cost policy,
+  €4,615 two thresholds). A second run goes straight to serving (about 13 s, mostly the
+  API loading). Missing packages and a missing dataset each stop with a one-line fix.
+- README: a "Run the decision engine locally" section at the top (pages, prerequisites,
+  `run.ps1`, the manual commands for macOS/Linux, dev commands); the old Streamlit text
+  below it is marked as the old simulator with synthetic benchmark numbers.
+- Fixed on the way: three PaySim split tests in `tests/test_scenario_signals.py` failed
+  on a fresh clone (the PaySim CSV is not in Git); they now skip when it is missing.
 
 ## Architecture
 
